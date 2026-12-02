@@ -11,15 +11,16 @@ import { open, type FileHandle } from "node:fs/promises";
  * pcm_s16le). We still scan chunk headers defensively, like wav.ts does.
  */
 const findDataOffset = async (handle: FileHandle, fileSize: number): Promise<number> => {
-  const header = Buffer.alloc(64);
-  await handle.read(header, 0, Math.min(64, fileSize), 0);
-  if (header.length < 44 || header.toString("ascii", 0, 4) !== "RIFF" || header.toString("ascii", 8, 12) !== "WAVE")
-    return -1;
-
+  if (fileSize < 44) return -1;
+  // Scan chunk headers in small batches; ffmpeg writes a LIST chunk before
+  // data, so 64 bytes is not always enough.
   let offset = 12;
-  while (offset + 8 <= header.length) {
-    const chunkId = header.toString("ascii", offset, offset + 4);
-    const chunkSize = header.readUInt32LE(offset + 4);
+  const header = Buffer.alloc(64);
+  while (offset + 8 <= fileSize) {
+    const toRead = Math.min(64, fileSize - offset);
+    await handle.read(header, 0, toRead, offset);
+    const chunkId = header.toString("ascii", 0, 4);
+    const chunkSize = header.readUInt32LE(4);
     if (chunkId === "data") return offset + 8;
     offset += 8 + chunkSize + (chunkSize % 2);
   }
