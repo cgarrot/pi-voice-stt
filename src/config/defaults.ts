@@ -10,6 +10,7 @@ import type {
   OpenAiCompatibleProviderConfig,
   OutputConfig,
   RealtimeConfig,
+  SilenceStopConfig,
   SonioxProviderConfig,
   VoiceCommandsConfig,
 } from "./types";
@@ -25,6 +26,13 @@ const platformCaptureDefaults = (): Pick<
   return { inputFormat: "pulse", input: "default" };
 };
 
+export const defaultSilenceStopConfig = {
+  enabled: false,
+  seconds: 2,
+  threshold: 0.01,
+  startGraceSeconds: 1,
+} satisfies SilenceStopConfig;
+
 export const defaultFfmpegCaptureConfig = {
   type: "ffmpeg",
   ffmpegPath: "ffmpeg",
@@ -33,6 +41,7 @@ export const defaultFfmpegCaptureConfig = {
   channels: 1,
   maxSeconds: 120,
   minBytes: 4096,
+  silenceStop: defaultSilenceStopConfig,
 } satisfies FfmpegCaptureConfig;
 
 export const defaultBridgeCaptureConfig = {

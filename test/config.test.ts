@@ -174,3 +174,57 @@ test("loadConfig applies the selected profile before the mode override", async (
     assert.equal(withProfileAndMode.cleanup.enabled, false);
   });
 });
+
+test("loadConfig defaults silenceStop to disabled", async () => {
+  await withConfig({}, async (configPath) => {
+    const config = await loadConfig({ configPath });
+    assert.equal(config.capture.type, "ffmpeg");
+    if (config.capture.type === "ffmpeg") {
+      assert.deepEqual(config.capture.silenceStop, {
+        enabled: false,
+        seconds: 2,
+        threshold: 0.01,
+        startGraceSeconds: 1,
+      });
+    }
+  });
+});
+
+test("loadConfig parses capture.silenceStop block", async () => {
+  await withConfig(
+    {
+      capture: {
+        silenceStop: { enabled: true, seconds: 3, threshold: 0.02, startGraceSeconds: 0.5 },
+      },
+    },
+    async (configPath) => {
+      const config = await loadConfig({ configPath });
+      if (config.capture.type === "ffmpeg") {
+        assert.deepEqual(config.capture.silenceStop, {
+          enabled: true,
+          seconds: 3,
+          threshold: 0.02,
+          startGraceSeconds: 0.5,
+        });
+      } else {
+        assert.fail("expected ffmpeg capture");
+      }
+    },
+  );
+});
+
+test("loadConfig supports flat silenceStop* keys and clamps values", async () => {
+  await withConfig(
+    { capture: { silenceStopEnabled: true, silenceStopSeconds: 0, silenceStopThreshold: 5 } },
+    async (configPath) => {
+      const config = await loadConfig({ configPath });
+      if (config.capture.type === "ffmpeg") {
+        assert.equal(config.capture.silenceStop.enabled, true);
+        assert.equal(config.capture.silenceStop.seconds, 1); // clamped to >= 1
+        assert.equal(config.capture.silenceStop.threshold, 1); // clamped to <= 1
+      } else {
+        assert.fail("expected ffmpeg capture");
+      }
+    },
+  );
+});

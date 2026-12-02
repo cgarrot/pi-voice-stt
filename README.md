@@ -546,6 +546,30 @@ Run `/stt doctor` in Pi to verify the bridge health. The daemon only accesses th
 
 ## Audio capture notes
 
+### Trailing-silence auto-stop (ffmpeg capture)
+
+With `capture.type: "ffmpeg"`, you can make the recorder stop itself after a pause, so dictation ends hands-free. While recording, the extension watches the growing WAV file and, once the trailing window of audio stays below an amplitude threshold for `silenceStop.seconds`, stops the recording and runs the normal transcribe/insert (and submit, when `output.submitOnStop` is `true`) pipeline:
+
+```json
+{
+  "capture": {
+    "silenceStop": {
+      "enabled": true,
+      "seconds": 2,
+      "threshold": 0.01,
+      "startGraceSeconds": 1
+    }
+  }
+}
+```
+
+- `enabled` (default `false`): master switch.
+- `seconds` (default `2`, min `1`): length of the trailing silence window that triggers the stop.
+- `threshold` (default `0.01`, clamped to `0..1`): peak amplitude of the window as a fraction of full PCM16 scale; `0.01` ≈ −40 dBFS, so quiet room noise still counts as silence.
+- `startGraceSeconds` (default `1`): leading grace period after the recording starts during which silence does not count (lets you begin speaking).
+
+Flat keys `capture.silenceStopEnabled` / `silenceStopSeconds` / `silenceStopThreshold` / `silenceStopStartGraceSeconds` are also accepted. The watcher only reads the file; `Ctrl+R`, `Enter`, `Esc` and `capture.maxSeconds` behave exactly as before. The bridge capture does not support auto-stop.
+
 With `capture.type: "ffmpeg"`, the extension records through `ffmpeg`. Platform defaults are:
 
 | OS | `inputFormat` | `input` |

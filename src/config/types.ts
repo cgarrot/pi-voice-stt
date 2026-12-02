@@ -7,6 +7,17 @@ export type FfmpegCaptureConfig = {
   channels: number;
   maxSeconds: number;
   minBytes: number;
+  silenceStop: SilenceStopConfig;
+};
+
+export type SilenceStopConfig = {
+  enabled: boolean;
+  /** Seconds of continuous silence (below threshold) before auto-stop. */
+  seconds: number;
+  /** Amplitude threshold, 0..1 of full PCM16 scale. 0.01 ≈ -40 dBFS. */
+  threshold: number;
+  /** Leading silence grace period in seconds before detection starts. */
+  startGraceSeconds: number;
 };
 
 export type BridgeCaptureConfig = {

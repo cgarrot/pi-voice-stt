@@ -11,6 +11,7 @@ import {
   defaultOpenAiCompatibleProviderConfig,
   defaultOutputConfig,
   defaultRealtimeConfig,
+  defaultSilenceStopConfig,
   defaultSonioxProviderConfig,
   defaultVoiceCommandsConfig,
 } from "./defaults";
@@ -29,6 +30,7 @@ import type {
   PluginConfig,
   ProviderConfig,
   RealtimeConfig,
+  SilenceStopConfig,
   SonioxProviderConfig,
   VoiceCommandsConfig,
 } from "./types";
@@ -119,6 +121,32 @@ const commonCaptureFields = (
   ),
 });
 
+const silenceStopFrom = (
+  capture: Record<string, unknown>,
+  merged: Record<string, unknown>,
+): SilenceStopConfig => {
+  const raw = objectFrom(capture.silenceStop ?? merged.silenceStop);
+  const enabled =
+    typeof raw.enabled === "boolean"
+      ? raw.enabled
+      : booleanFrom(capture.silenceStopEnabled ?? merged.silenceStopEnabled, defaultSilenceStopConfig.enabled);
+  return {
+    enabled,
+    seconds: Math.max(
+      1,
+      Math.floor(numberFrom(raw.seconds ?? capture.silenceStopSeconds ?? merged.silenceStopSeconds, defaultSilenceStopConfig.seconds)),
+    ),
+    threshold: Math.min(
+      1,
+      Math.max(0, numberFrom(raw.threshold ?? capture.silenceStopThreshold ?? merged.silenceStopThreshold, defaultSilenceStopConfig.threshold)),
+    ),
+    startGraceSeconds: Math.max(
+      0,
+      numberFrom(raw.startGraceSeconds ?? capture.silenceStopStartGraceSeconds ?? merged.silenceStopStartGraceSeconds, defaultSilenceStopConfig.startGraceSeconds),
+    ),
+  };
+};
+
 const ffmpegCaptureFrom = (
   merged: Record<string, unknown>,
   capture: Record<string, unknown>,
@@ -148,6 +176,7 @@ const ffmpegCaptureFrom = (
     defaultFfmpegCaptureConfig.channels,
   ),
   ...commonCaptureFields(capture, merged, defaultFfmpegCaptureConfig),
+  silenceStop: silenceStopFrom(capture, merged),
 });
 
 const bridgeCaptureFrom = async (

@@ -194,6 +194,8 @@ export const createDictationController = (options: DictationControllerOptions) =
     recordingConfig = undefined;
     activeRecordingHandle = active;
     if (active.timeout) clearTimeout(active.timeout);
+    active.unsubscribeExternalStop?.();
+    delete active.unsubscribeExternalStop;
 
     const operation = activeConfig
       ? stopActiveRecording(ctx, active, activeConfig, stopOptions)
@@ -214,6 +216,8 @@ export const createDictationController = (options: DictationControllerOptions) =
 
   const cancelActiveRecording = async (active: RecordingHandle) => {
     if (active.timeout) clearTimeout(active.timeout);
+    active.unsubscribeExternalStop?.();
+    delete active.unsubscribeExternalStop;
     await active.dispose();
   };
 
@@ -258,6 +262,19 @@ export const createDictationController = (options: DictationControllerOptions) =
       const recorder = options.createRecorder(config);
       recording = await recorder.start();
       recordingConfig = config;
+      // If the recorder can end itself (trailing-silence auto-stop), route
+      // that through the normal stop path so the transcript is produced and,
+      // with output.submitOnStop, sent to chat.
+      recording.unsubscribeExternalStop = recording.onExternalStop?.(() => {
+        void (async () => {
+          const submitOnStop = await options.loadConfig()
+            .then((loaded) => loaded.output.submitOnStop)
+            .catch(() => false);
+          const ctx = lastContext;
+          if (!ctx) return;
+          await stopRecording(ctx, { submitAfterAppend: submitOnStop }).catch((error) => options.onError(ctx, error));
+        })();
+      });
       recording.timeout = setTimeout(() => {
         if (!recording || processing || disposed) return;
         const timeoutContext = lastContext;

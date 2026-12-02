@@ -1,0 +1,28 @@
+{
+  "keybind": "ctrl+r",
+  "capture": {
+    "silenceStop": {
+      "enabled": true,
+      "seconds": 2,
+      "threshold": 0.01,
+      "startGraceSeconds": 1
+    },
+    "maxSeconds": 120
+  },
+  "provider": {
+    "type": "openai-compatible",
+    "endpoint": "http://127.0.0.1:8000/v1/audio/transcriptions",
+    "model": "Systran/faster-whisper-large-v3",
+    "apiKeyEnv": "",
+    "language": "auto"
+  },
+  "output": {
+    "submitOnStop": true
+  },
+  "commands": {
+    "enabled": true,
+    "send": ["send", "send it"],
+    "clear": ["scratch that", "clear that", "delete that"],
+    "newline": ["new line"]
+  }
+}

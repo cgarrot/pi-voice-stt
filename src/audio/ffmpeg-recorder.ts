@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FfmpegCaptureConfig } from "../config/types";
 import { formatError, truncate } from "../utils/text";
+import { createSilenceWatcher, type SilenceWatcher } from "./silence-watcher";
 import type { AudioRecorder, RecordingHandle } from "./types";
 import { maxPcm16LeAmplitude, SILENCE_MAX_AMPLITUDE } from "./wav";
 
@@ -61,6 +62,32 @@ export const createFfmpegRecorder = (config: FfmpegCaptureConfig): AudioRecorder
     const exited = waitForExit(child);
     let stopped = false;
 
+    // Optional trailing-silence auto-stop: watch the growing WAV and trigger
+    // the same stop path the keybind would. The watcher only observes the
+    // file; `stop()` remains the single writer-side termination path. The
+    // watcher is armed lazily (after start()) so `stop` is defined by then.
+    let silenceWatcher: SilenceWatcher | undefined;
+    const externalStopCallbacks = new Set<() => void>();
+    const armSilenceStop = () => {
+      if (!config.silenceStop.enabled || silenceWatcher) return;
+      silenceWatcher = createSilenceWatcher({
+        outputPath,
+        sampleRate: config.sampleRate,
+        channels: config.channels,
+        seconds: config.silenceStop.seconds,
+        threshold: config.silenceStop.threshold,
+        startGraceSeconds: config.silenceStop.startGraceSeconds,
+      });
+      silenceWatcher
+        .waitForSilence()
+        .then((silenceDetected) => {
+          if (!silenceDetected || stopped) return;
+          for (const cb of externalStopCallbacks) cb();
+          if (externalStopCallbacks.size === 0) void stop().catch(() => {});
+        })
+        .catch(() => {});
+    };
+
     const terminate = () => {
       if (child.exitCode !== null) return;
       if (process.platform === "win32") {
@@ -83,6 +110,7 @@ export const createFfmpegRecorder = (config: FfmpegCaptureConfig): AudioRecorder
     const stop = async () => {
       if (!stopped) {
         stopped = true;
+        silenceWatcher?.stop();
         terminate();
       }
       const killTimer = setTimeout(forceKill, 3000);
@@ -121,8 +149,10 @@ export const createFfmpegRecorder = (config: FfmpegCaptureConfig): AudioRecorder
     const dispose = async () => {
       if (!stopped) {
         stopped = true;
+        silenceWatcher?.stop();
         terminate();
       }
+      for (const cb of externalStopCallbacks) externalStopCallbacks.delete(cb);
       const killTimer = setTimeout(forceKill, 3000);
       await exited.catch((error: unknown) => {
         console.warn(`Pi Voice STT recording cleanup failed: ${formatError(error)}`);
@@ -133,10 +163,16 @@ export const createFfmpegRecorder = (config: FfmpegCaptureConfig): AudioRecorder
       });
     };
 
+    armSilenceStop();
+
     return {
       outputPath,
       stop,
       dispose,
+      onExternalStop(callback) {
+        externalStopCallbacks.add(callback);
+        return () => externalStopCallbacks.delete(callback);
+      },
     } satisfies RecordingHandle;
   },
 });

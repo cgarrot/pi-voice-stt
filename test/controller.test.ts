@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { PluginConfig } from "../src/config/types";
 import { resolveStrings } from "../src/i18n/strings";
-import { defaultCleanupConfig, defaultRealtimeConfig, defaultVoiceCommandsConfig } from "../src/config/defaults";
+import { defaultCleanupConfig, defaultRealtimeConfig, defaultSilenceStopConfig, defaultVoiceCommandsConfig } from "../src/config/defaults";
 import { createDictationController } from "../src/core/dictation-controller";
 
 const config: PluginConfig = {
@@ -16,6 +16,7 @@ const config: PluginConfig = {
     channels: 1,
     maxSeconds: 30,
     minBytes: 1,
+    silenceStop: defaultSilenceStopConfig,
   },
   provider: {
     type: "mistral",
