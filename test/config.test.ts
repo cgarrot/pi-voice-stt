@@ -129,6 +129,27 @@ test("loadConfig supports ElevenLabs", async () => {
     assert.equal(config.provider.type, "elevenlabs");
     assert.equal(config.provider.model, "scribe_v1");
     assert.equal(config.provider.apiKey, "test");
+    assert.equal(config.provider.transcriptStyle, "verbatim");
+  });
+});
+
+test("an ElevenLabs mode can select the clean transcript style without changing the model", async () => {
+  await withConfig({
+    provider: { type: "elevenlabs", model: "scribe_v3", apiKey: "test" },
+    modes: { "elevenlabs-clean": { provider: { transcriptStyle: "clean" } } },
+  }, async (configPath) => {
+    const config = await loadConfig({ configPath, mode: "elevenlabs-clean" });
+    assert.equal(config.provider.type, "elevenlabs");
+    assert.equal(config.provider.model, "scribe_v3");
+    assert.equal(config.provider.transcriptStyle, "clean");
+  });
+});
+
+test("loadConfig rejects unknown ElevenLabs transcript styles", async () => {
+  await withConfig({
+    provider: { type: "elevenlabs", apiKey: "test", transcriptStyle: "polished" },
+  }, async (configPath) => {
+    await assert.rejects(loadConfig({ configPath }), /provider\.transcriptStyle must be "verbatim" or "clean"/);
   });
 });
 

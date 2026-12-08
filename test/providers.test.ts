@@ -18,6 +18,7 @@ for (const config of configs) {
       t.mock.method(globalThis, "fetch", async (url: string | URL, init: RequestInit) => {
         assert.equal(init.signal, controller.signal);
         if (init.body instanceof FormData) {
+          if (config.type === "elevenlabs") assert.equal(init.body.has("no_verbatim"), false);
           const file = init.body.get(config.type === "gladia" ? "audio" : "file") as File;
           assert.equal(file.name, basename(path));
           assert.equal(file.type, mimeType);
@@ -52,3 +53,39 @@ for (const config of configs) {
     });
   }
 }
+
+test("ElevenLabs requests a clean transcript when the clean style is selected", async (t) => {
+  const { path } = await audioFixture(t, "recording.wav");
+  const provider = createProvider({
+    ...defaultElevenLabsProviderConfig,
+    apiKey: "test-key",
+    model: "scribe_v3",
+    transcriptStyle: "clean",
+  });
+
+  const fetchMock = t.mock.method(globalThis, "fetch", async (_url: string | URL, init: RequestInit) => {
+    assert.ok(init.body instanceof FormData);
+    assert.equal(init.body.get("no_verbatim"), "true");
+    return Response.json({ text: "Meeting" });
+  });
+
+  await provider.transcribe({ audioPath: path, signal: new AbortController().signal });
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("ElevenLabs rejects the clean style on scribe_v1 before uploading audio", async (t) => {
+  const { path } = await audioFixture(t, "recording.wav");
+  const provider = createProvider({
+    ...defaultElevenLabsProviderConfig,
+    apiKey: "test-key",
+    model: "scribe_v1",
+    transcriptStyle: "clean",
+  });
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({ text: "Meeting" }));
+
+  await assert.rejects(
+    provider.transcribe({ audioPath: path, signal: new AbortController().signal }),
+    /scribe_v1 does not support provider\.transcriptStyle "clean"/,
+  );
+  assert.equal(fetchMock.mock.callCount(), 0);
+});

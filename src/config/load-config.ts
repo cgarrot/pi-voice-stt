@@ -310,6 +310,12 @@ const deepgramProviderFrom = async (
   )),
 });
 
+const elevenLabsTranscriptStyleFrom = (value: unknown): ElevenLabsProviderConfig["transcriptStyle"] => {
+  if (value === undefined) return defaultElevenLabsProviderConfig.transcriptStyle;
+  if (value === "verbatim" || value === "clean") return value;
+  throw new Error('ElevenLabs provider.transcriptStyle must be "verbatim" or "clean".');
+};
+
 const elevenLabsProviderFrom = async (
   merged: Record<string, unknown>,
   provider: Record<string, unknown>,
@@ -327,6 +333,7 @@ const elevenLabsProviderFrom = async (
     provider.language,
     textFrom(merged.language, defaultElevenLabsProviderConfig.language),
   ),
+  transcriptStyle: elevenLabsTranscriptStyleFrom(provider.transcriptStyle),
   ...(await commonProviderFields(
     merged,
     provider,

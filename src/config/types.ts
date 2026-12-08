@@ -62,6 +62,7 @@ export type ElevenLabsProviderConfig = SecretConfig & {
   model: string;
   language: string;
   timeoutSeconds: number;
+  transcriptStyle: "verbatim" | "clean";
 };
 
 export type GladiaProviderConfig = SecretConfig & {

@@ -95,6 +95,7 @@ export const defaultElevenLabsProviderConfig = {
   model: "scribe_v1",
   language: "",
   timeoutSeconds: 120,
+  transcriptStyle: "verbatim",
   apiKey: "",
   apiKeyEnv: "ELEVENLABS_API_KEY",
   apiKeyFile: "",
