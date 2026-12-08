@@ -414,6 +414,20 @@ You can also use `model: "whisper-1"` or any OpenAI transcription model supporte
 }
 ```
 
+Set `provider.transcriptStyle` to `"clean"` to have ElevenLabs remove fillers (like "uh"), false starts, and non-speech sounds during transcription. The default, `"verbatim"`, keeps the existing behavior.
+
+Clean transcription requires a supported model such as `scribe_v2`, `scribe_v2_medical`, or `scribe_v3`; it does not work with `scribe_v1`.
+
+If your ElevenLabs profile already uses a supported model, add this mode to keep verbatim as the default and opt in with `/stt mode elevenlabs-clean`. Use `/stt mode default` to return to the base settings.
+
+```json
+{
+  "modes": {
+    "elevenlabs-clean": { "provider": { "transcriptStyle": "clean" } }
+  }
+}
+```
+
 ### Gladia
 
 ```json
